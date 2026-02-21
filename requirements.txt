@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-dotenv
+python-multipart
+google-genai
+google-auth
+pillow
+pydantic-settings
+requests

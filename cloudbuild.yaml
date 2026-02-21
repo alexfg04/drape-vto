@@ -1,0 +1,66 @@
+steps:
+  # Build dell'immagine Docker
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/virtual-try-on-api:$SHORT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/virtual-try-on-api:latest'
+      - '.'
+
+  # Push dell'immagine su Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/virtual-try-on-api:$SHORT_SHA'
+
+  # Deploy su Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'virtual-try-on-api'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/virtual-try-on-api:$SHORT_SHA'
+      - '--region'
+      - 'us-central1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--min-instances'
+      - '0'
+      - '--max-instances'
+      - '5'
+      - '--cpu'
+      - '0.5'
+      - '--memory'
+      - '1Gi'
+      - '--timeout'
+      - '30s'
+      - '--set-env-vars'
+      - 'GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+      - '--set-env-vars'
+      - 'GOOGLE_CLOUD_LOCATION=us-central1'
+      - '--set-env-vars'
+      - 'GOOGLE_GENAI_USE_VERTEXAI=True'
+      - '--set-env-vars'
+      - 'API_TOKEN=${_API_TOKEN}'
+      - '--set-env-vars'
+      - 'MAX_IMAGE_SIZE_MB=5'
+      - '--set-env-vars'
+      - 'AI_TIMEOUT_SECONDS=30'
+
+# Substitution variables (da configurare in Cloud Build)
+substitutions:
+  _API_TOKEN: CHANGE_ME_TO_STRONG_TOKEN  # Da sostituire in Cloud Build triggers
+
+# Immagini da salvare
+images:
+  - 'gcr.io/$PROJECT_ID/virtual-try-on-api:$SHORT_SHA'
+  - 'gcr.io/$PROJECT_ID/virtual-try-on-api:latest'
+
+# Opzioni
+options:
+  logging: CLOUD_LOGGING_ONLY
